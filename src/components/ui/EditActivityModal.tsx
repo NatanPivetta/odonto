@@ -4,14 +4,14 @@ import { useState, useEffect } from 'react'
 import { cn } from '@/lib/utils'
 import Button from '@/components/ui/Button'
 import Input from '@/components/ui/Input'
-import type { AtividadeResponseDTO, AtividadeStatus, TipoAtividade, UserResponse } from '@/types'
+import type { AtividadeResponseDTO, AtividadeStatus, TipoAtividade } from '@/types'
 import { TIPO_ATIVIDADE_OPTIONS } from '@/types'
 import {
     updateAtividadeProfessor,
     updateAtividadeAluno,
     updateStatusAtividade,
 } from '@/lib/services/atividades'
-import { listProfessores } from '@/lib/services/professores'
+import { listOrientadores, listProfessores, type Orientador } from '@/lib/services/professores'
 import ComboboxSelect from '@/components/ui/ComboboxSelect'
 
 interface EditActivityModalProps {
@@ -48,7 +48,7 @@ export default function EditActivityModal({
     const [status, setStatus]                 = useState<AtividadeStatus>('PENDENTE')
     const [tipo, setTipo]                     = useState<TipoAtividade | ''>('')
     const [tipoDescricao, setTipoDescricao]   = useState('')
-    const [professores, setProfessores]       = useState<UserResponse[]>([])
+    const [professores, setProfessores]       = useState<Orientador[]>([])
 
     const [loading, setLoading] = useState(false)
     const [error, setError]     = useState<string | null>(null)
@@ -68,9 +68,12 @@ export default function EditActivityModal({
         setTipoDescricao(atividade.tipoDescricao ?? '')
         setError(null)
 
-        listProfessores()
-            .then(page => setProfessores(page.content))
-            .catch(err => console.error('[EditActivityModal] listProfessores:', err))
+        const carregarProfessores = role === 'PROFESSOR'
+            ? listProfessores().then(page => page.content)
+            : listOrientadores()
+        carregarProfessores
+            .then(setProfessores)
+            .catch(err => console.error('[EditActivityModal] professores:', err))
     }, [open, atividade, role])
 
     async function handleSubmit(e: React.FormEvent) {

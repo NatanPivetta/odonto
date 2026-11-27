@@ -10,7 +10,7 @@ import type { Turma } from '@/types'
 import { createAtividadeProfessor, createAtividadeAluno } from '@/lib/services/atividades'
 import { listAlunos } from '@/lib/services/users'
 import { listTurmas, listTurmasDoAluno } from '@/lib/services/turmas'
-import { listProfessores } from '@/lib/services/professores'
+import { listOrientadores, listProfessores, type Orientador } from '@/lib/services/professores'
 import { useAuth } from '@/lib/auth'
 import ComboboxSelect from '@/components/ui/ComboboxSelect'
 
@@ -49,7 +49,7 @@ export default function NewActivityModal({
     const [professorTutorId, setProfessorTutorId]           = useState('')
     const [alunos, setAlunos]                               = useState<UserResponse[]>([])
     const [turmas, setTurmas]                               = useState<Turma[]>([])
-    const [professores, setProfessores]                     = useState<UserResponse[]>([])
+    const [professores, setProfessores]                     = useState<Orientador[]>([])
 
     const [professorIdAluno, setProfessorIdAluno] = useState('')
 
@@ -69,23 +69,22 @@ export default function NewActivityModal({
             }
         }
 
-        // Carrega professores para todos os roles — falha independente dos outros selects
-        listProfessores()
-            .then(page => {
-                const profs = page.content
-                setProfessores(profs)
-                if (role === 'PROFESSOR') {
-                    const me = profs.find(p => p.cardNumber === user?.cardNumber)
-                    if (me) setProfessorOrientadorId(String(me.id))
-                }
-            })
-            .catch(err => console.error('[NewActivityModal] listProfessores:', err))
-
         if (role === 'PROFESSOR' && !parentAtividade) {
             listAlunos({ active: true })
                 .then(page => setAlunos(page.content))
                 .catch(err => console.error('[NewActivityModal] listAlunos:', err))
         }
+
+        const carregarProfessores = role === 'PROFESSOR'
+            ? listProfessores().then(({ content }) => {
+                const atual = content.find(p => p.cardNumber === user?.cardNumber)
+                if (atual) setProfessorOrientadorId(String(atual.id))
+                return content
+            })
+            : listOrientadores()
+        carregarProfessores
+            .then(setProfessores)
+            .catch(err => console.error('[NewActivityModal] professores:', err))
     }, [open, role, user?.cardNumber, parentAtividade])
 
     useEffect(() => {

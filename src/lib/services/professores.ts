@@ -1,6 +1,12 @@
 import { api } from '@/lib/api'
 import type { UserResponse, Page } from '@/types'
 
+export type Orientador = Pick<UserResponse, 'id' | 'name'>
+
+export function listOrientadores() {
+    return api.get<Orientador[]>('/v1/professores/orientadores')
+}
+
 export async function listProfessores(params?: { page?: number; size?: number }): Promise<Page<UserResponse>> {
     const query = new URLSearchParams({
         page: String(params?.page ?? 0),
